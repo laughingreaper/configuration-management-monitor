@@ -11,6 +11,14 @@ provider "docker" {
   host = "unix:///var/run/docker.sock"
 }
 
+locals {
+  resume_node_exporter = <<-SHELL
+    if [ -x /usr/local/bin/start-node-exporter ]; then
+      /usr/local/bin/start-node-exporter >/var/log/node_exporter.log 2>&1 &
+    fi
+  SHELL
+}
+
 # create project network
 resource "docker_network" "project-net" {
   name = "project-net"
@@ -105,7 +113,7 @@ resource "docker_container" "ansible-srv" {
 
   # install docker-cli
   entrypoint = ["/bin/sh", "-c"]
-  command    = ["apk add --no-cache docker-cli py3-requests tar && ansible-galaxy collection install community.docker && tail -f /dev/null"]
+  command    = ["${local.resume_node_exporter}apk add --no-cache docker-cli py3-requests tar && ansible-galaxy collection install community.docker && tail -f /dev/null"]
 
   # mount docker
   volumes {
@@ -144,7 +152,7 @@ resource "docker_container" "ubuntu-mngd" {
 
   # install python3 and common tools for ansible, then keep alive
   entrypoint = ["/bin/sh", "-c"]
-  command    = ["apt-get update && apt-get install -y python3 sudo curl tar procps iputils-ping && tail -f /dev/null"]
+  command    = ["${local.resume_node_exporter}apt-get update && apt-get install -y python3 sudo curl tar procps iputils-ping && tail -f /dev/null"]
 
   # allow container to be reachable by hostname
   networks_advanced {
@@ -171,7 +179,7 @@ resource "docker_container" "rocky-mngd" {
 
   # install python3 and common tools for ansible, then keep alive
   entrypoint = ["/bin/sh", "-c"]
-  command    = ["dnf install -y python3 sudo curl tar procps-ng iputils && tail -f /dev/null"]
+  command    = ["${local.resume_node_exporter}dnf install -y python3 sudo curl tar procps-ng iputils && tail -f /dev/null"]
 
   # allow container to be reachable by hostname
   networks_advanced {

@@ -28,6 +28,14 @@
         mode: "0755"
         remote_src: true
 
+    - name: Install the Node Exporter startup launcher
+      ansible.builtin.copy:
+        dest: /usr/local/bin/start-node-exporter
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          exec /usr/local/bin/node_exporter --collector.filesystem.fs-types-exclude={{ node_exporter_fs_exclude | quote }}
+
     - name: Check if node_exporter is already running with the current flags
       ansible.builtin.command: pgrep -f -- "^/usr/local/bin/node_exporter --collector.filesystem.fs-types-exclude="
       register: node_exporter_proc
@@ -57,10 +65,7 @@
       when: node_exporter_stop is changed
 
     - name: Start node_exporter in the background
-      ansible.builtin.shell: >-
-        nohup /usr/local/bin/node_exporter
-        --collector.filesystem.fs-types-exclude='{{ node_exporter_fs_exclude }}'
-        >/var/log/node_exporter.log 2>&1 &
+      ansible.builtin.shell: nohup /usr/local/bin/start-node-exporter >/var/log/node_exporter.log 2>&1 &
       when: node_exporter_proc.rc != 0 or node_exporter_probe.status != 200
       changed_when: true
 
