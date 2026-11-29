@@ -1,0 +1,26 @@
+---
+- name: Configure Grafana alert rules
+  hosts: ansible-srv
+  connection: local
+  become: false
+
+  tasks:
+    - name: Copy Grafana alert rules into Grafana container
+      community.docker.docker_container_copy_into:
+        container: grafana-srv
+        path: /ansible/files/grafana-alert-rules.yml
+        container_path: /etc/grafana/provisioning/alerting/alert-rules.yml
+        owner_id: 472
+        group_id: 472
+        mode: 420
+      notify: Reload Grafana alerting
+
+  handlers:
+    - name: Reload Grafana alerting
+      ansible.builtin.uri:
+        url: http://grafana-srv:3000/api/admin/provisioning/alerting/reload
+        method: POST
+        user: admin
+        password: admin
+        force_basic_auth: true
+        status_code: 200

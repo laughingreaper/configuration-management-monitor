@@ -1,0 +1,58 @@
+---
+- name: Provision Grafana dashboards and set default home page
+  hosts: ansible-srv
+  connection: local
+  become: false
+
+  tasks:
+    - name: Ensure dashboard directory exists in Grafana container
+      community.docker.docker_container_exec:
+        container: grafana-srv
+        user: "0"
+        command: /bin/sh -c "mkdir -p /var/lib/grafana/dashboards && chown -R 472:472 /var/lib/grafana/dashboards"
+      changed_when: false
+
+    - name: Copy dashboard provider config into Grafana container
+      community.docker.docker_container_copy_into:
+        container: grafana-srv
+        path: /ansible/files/grafana-dashboards-provider.yml
+        container_path: /etc/grafana/provisioning/dashboards/default.yml
+        owner_id: 472
+        group_id: 472
+        mode: 420
+      notify: Reload Grafana dashboards
+
+    - name: Copy dashboard JSON into Grafana container
+      community.docker.docker_container_copy_into:
+        container: grafana-srv
+        path: /ansible/files/managed-nodes-overview.json
+        container_path: /var/lib/grafana/dashboards/managed-nodes-overview.json
+        owner_id: 472
+        group_id: 472
+        mode: 420
+      notify: Reload Grafana dashboards
+
+    - name: Reload Grafana dashboards before setting home preference
+      ansible.builtin.meta: flush_handlers
+
+    - name: Set Managed Nodes Overview as default home dashboard
+      ansible.builtin.uri:
+        url: http://grafana-srv:3000/api/org/preferences
+        method: PUT
+        user: admin
+        password: admin
+        force_basic_auth: true
+        body_format: json
+        body:
+          homeDashboardUID: managed-nodes-overview
+        status_code: 200
+
+  handlers:
+    - name: Reload Grafana dashboards
+      ansible.builtin.uri:
+        url: http://grafana-srv:3000/api/admin/provisioning/dashboards/reload
+        method: POST
+        user: admin
+        password: admin
+        force_basic_auth: true
+        status_code: 200
