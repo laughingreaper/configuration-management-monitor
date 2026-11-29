@@ -9,6 +9,9 @@
     node_exporter_url: "\
       https://github.com/prometheus/node_exporter/releases/download/\
       v{{ node_exporter_version }}/{{ node_exporter_dir }}.tar.gz"
+    # node_exporter's default fs-types exclude list minus "overlay": a container's
+    # root filesystem is overlay, so without this there is no mountpoint="/" metric
+    node_exporter_fs_exclude: "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tracefs)$"
 
   tasks:
     - name: Download and extract node_exporter
@@ -25,14 +28,23 @@
         mode: "0755"
         remote_src: true
 
-    - name: Check if node_exporter is already running
-      ansible.builtin.command: pgrep -x node_exporter
+    - name: Check if node_exporter is already running with the current flags
+      ansible.builtin.command: pgrep -f -- "node_exporter --collector.filesystem.fs-types-exclude"
       register: node_exporter_proc
       failed_when: false
       changed_when: false
 
+    - name: Stop node_exporter started with old flags
+      ansible.builtin.shell: pkill -x node_exporter && sleep 1
+      when: node_exporter_proc.rc != 0
+      failed_when: false
+      changed_when: false
+
     - name: Start node_exporter in the background
-      ansible.builtin.shell: nohup /usr/local/bin/node_exporter >/var/log/node_exporter.log 2>&1 &
+      ansible.builtin.shell: >-
+        nohup /usr/local/bin/node_exporter
+        --collector.filesystem.fs-types-exclude='{{ node_exporter_fs_exclude }}'
+        >/var/log/node_exporter.log 2>&1 &
       when: node_exporter_proc.rc != 0
       changed_when: true
 
