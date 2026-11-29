@@ -1,5 +1,4 @@
-# this is an empty version of the tfvars file
-# fill it out and remove the ".empty" extension
-grafana_ext_port    =
-prometheus_ext_port =
-grafana_admin_password =
+# Copy to terraform.tfvars and edit any defaults you want to override.
+grafana_ext_port       = 3000
+prometheus_ext_port    = 9090
+grafana_admin_password = "admin"
