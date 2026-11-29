@@ -70,6 +70,42 @@ Use your configured host ports if they differ from the defaults.
 docker exec -w /ansible ansible-srv ansible-playbook install-node-exporter.yaml --limit rocky
 ```
 
+## Send alerts to Trello
+
+Trello is optional. Set up the lab first, then ask a teammate to grant your Trello account write access to the [shared monitoring board](https://trello.com/b/Qh9k5OtH/nssa3203a-monitoring-and-incident-response). Use the team's **Monitoring Lab** API key and authorize your own token with `read,write` scope while signed in as that account. To generate a key for a new app, use [Trello Power-Up Admin](https://trello.com/apps/admin), select **My app doesn't use Power-Up capabilities**, and open **Trello Auth** after creating the app. [Atlassian's authorization guide](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/) has the token authorization URL and expiration options.
+
+Set `TRELLO_API_KEY` and `TRELLO_TOKEN` in your local shell. On Windows, you can put the two values on separate lines in a Git-ignored `.trello.local.env` file in the repository root:
+
+```dotenv
+TRELLO_API_KEY=
+TRELLO_TOKEN=
+```
+
+Load that file in PowerShell without printing either value:
+
+```powershell
+$trelloCredentials = Get-Content -LiteralPath .trello.local.env -Raw | ConvertFrom-StringData
+$env:TRELLO_API_KEY = $trelloCredentials.TRELLO_API_KEY
+$env:TRELLO_TOKEN = $trelloCredentials.TRELLO_TOKEN
+```
+
+Run this from PowerShell or a Linux shell after setting the environment variables:
+
+```sh
+docker exec -e TRELLO_API_KEY -e TRELLO_TOKEN -w /ansible ansible-srv ansible-playbook configure-alerts.yaml
+```
+
+The playbook starts the webhook on the lab's Docker network and connects it to the four Grafana rules. Later runs can omit the Trello credentials while that webhook container is running. To rotate the credentials, run the command again with the new values. If the Grafana admin password was changed after setup, load the current password into `GRAFANA_ADMIN_PASSWORD` in your shell and add `-e GRAFANA_ADMIN_PASSWORD` to the `docker exec` command.
+
+- **Down Nodes** receives Target Down alerts for Node Exporter targets.
+- **Needs Attention** receives High CPU Usage, High Memory Usage, and Low Disk Space alerts.
+
+Repeated notifications for an incident reuse its card. When Grafana reports recovery, the webhook adds the recovery timestamp and moves the same card to the board's **Archive** list.
+
+To test against the shared board, take turns with teammates so identical node names are easy to distinguish. Run the Rocky outage and recovery steps above. The outage card should appear in **Down Nodes** within about two minutes. After Prometheus shows the exporter as **UP** and Grafana returns to **Normal**, allow about five minutes for Grafana to send the recovery notification and move the card. If the exporter is still down after restarting the container, use the recovery steps above to check the startup configuration. If Grafana has fired and the card is still missing, check `docker logs trello-webhook`.
+
 ## Remove the lab
+
+If you enabled Trello, run `docker rm -f trello-webhook` before destroying the Terraform resources.
 
 Run `Invoke-MonitoringTerraform destroy` on Windows or `terraform -chdir=terraform destroy` on Linux from the same checkout. Review the plan before confirming. This removes the lab containers and their data.
