@@ -25,3 +25,6 @@ terraform.rc
 
 # ignore lock files
 .terraform.lock.hcl
+
+# Local Trello credentials
+/.trello.local.env

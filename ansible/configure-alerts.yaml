@@ -3,12 +3,45 @@
   hosts: ansible-srv
   connection: local
   become: false
+  vars:
+    trello_api_key: "{{ lookup('ansible.builtin.env', 'TRELLO_API_KEY') }}"
+    trello_token: "{{ lookup('ansible.builtin.env', 'TRELLO_TOKEN') }}"
 
   tasks:
+    - name: Require both Trello credentials when enabling ticket tracking
+      ansible.builtin.assert:
+        that: (trello_api_key | length > 0) == (trello_token | length > 0)
+        fail_msg: Set both TRELLO_API_KEY and TRELLO_TOKEN.
+
+    - name: Deploy Trello webhook
+      community.docker.docker_container:
+        name: trello-webhook
+        image: python:3.13-slim-bookworm
+        command_handling: correct
+        command:
+          - python
+          - -c
+          - "{{ lookup('ansible.builtin.file', 'files/trello-webhook.py') }}"
+        env:
+          TRELLO_API_KEY: "{{ trello_api_key }}"
+          TRELLO_TOKEN: "{{ trello_token }}"
+        networks:
+          - name: project-net
+        restart_policy: unless-stopped
+        state: started
+      when: trello_api_key | length > 0
+      no_log: true
+
+    - name: Check whether the Trello webhook is running
+      community.docker.docker_container_info:
+        name: trello-webhook
+      register: trello_webhook
+      no_log: true
+
     - name: Copy Grafana alert rules into Grafana container
       community.docker.docker_container_copy_into:
         container: grafana-srv
-        path: /ansible/files/grafana-alert-rules.yml
+        content: "{{ lookup('ansible.builtin.template', 'grafana-alert-rules.yml.j2') }}"
         container_path: /etc/grafana/provisioning/alerting/alert-rules.yml
         owner_id: 472
         group_id: 472

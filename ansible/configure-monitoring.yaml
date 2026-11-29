@@ -70,7 +70,7 @@
       changed_when: prometheus_datasource_removal.status == 200
       register: prometheus_datasource_removal
 
-    # uid must stay "prometheus": the alert rules in files/grafana-alert-rules.yml reference it
+    # The Grafana alert rules reference the datasource UID "prometheus".
     - name: Copy datasource config into Grafana container
       community.docker.docker_container_copy_into:
         container: grafana-srv
