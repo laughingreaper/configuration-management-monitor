@@ -14,3 +14,5 @@
 7b. ansible-playbook -i inventory.inv configure-monitoring.yaml 
 7c. ansible-playbook -i inventory.inv configure-alerts.yaml 
 7d. ansible-playbook -i inventory.inv configure-dashboard.yaml 
+
+Graf User/Password: admin/admin1234
