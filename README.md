@@ -2,6 +2,19 @@
 
 Prometheus scrapes five targets. Grafana shows the metrics and evaluates alerts.
 
+## Quick deploy (Linux)
+
+`deploy.sh` runs the whole setup: it checks for Docker and Terraform, applies Terraform, waits for each container's startup installs, runs the four playbooks, and prints the URLs. Run it as root or as a member of the `docker` group.
+
+```sh
+./deploy.sh            # full deploy; Terraform asks before changing anything
+./deploy.sh -y         # full deploy without the confirmation prompt
+./deploy.sh ansible    # re-run only the playbooks
+./deploy.sh down       # destroy the containers and network
+```
+
+The sections below describe the same steps by hand.
+
 ## Start the lab
 
 Use a Linux Docker engine. On Windows, start Docker Desktop in Linux container mode. Run these commands from the repository root.
