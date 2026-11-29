@@ -1,11 +1,4 @@
 apiVersion: 1
-
-# drop any earlier "Prometheus" datasource (e.g. one created without a uid)
-# so it is recreated with uid "prometheus", which the alert rules reference
-deleteDatasources:
-  - name: Prometheus
-    orgId: 1
-
 datasources:
   - name: Prometheus
     uid: prometheus

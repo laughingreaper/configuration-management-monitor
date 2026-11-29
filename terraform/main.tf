@@ -92,7 +92,10 @@ resource "docker_container" "ansible-srv" {
   name  = "ansible-srv"
 
   # read by ansible/group_vars/all.yml for Grafana API calls
-  env = ["GRAFANA_ADMIN_PASSWORD=${var.grafana_admin_password}"]
+  env = [
+    "ANSIBLE_CONFIG=/ansible/ansible.cfg",
+    "GRAFANA_ADMIN_PASSWORD=${var.grafana_admin_password}",
+  ]
 
   # the docker provider reads network_mode back as "bridge" and would
   # otherwise destroy and recreate this container on every apply
