@@ -1,0 +1,83 @@
+---
+- name: Configure Prometheus and Grafana monitoring
+  hosts: ansible-srv
+  connection: local
+  become: false
+
+  tasks:
+    - name: Render Prometheus configuration locally
+      ansible.builtin.copy:
+        dest: /tmp/prometheus.yml
+        mode: "0644"
+        content: |
+          global:
+            scrape_interval: 15s
+            evaluation_interval: 15s
+
+          scrape_configs:
+            - job_name: prometheus
+              static_configs:
+                - targets: ["localhost:9090"]
+
+            - job_name: grafana
+              static_configs:
+                - targets: ["grafana-srv:3000"]
+
+            - job_name: node-exporter
+              static_configs:
+                - targets:
+                    - "ubuntu-mngd:9100"
+                    - "rocky-mngd:9100"
+                    - "ansible-srv:9100"
+      notify: Reload Prometheus
+
+    - name: Copy prometheus.yml into Prometheus container
+      community.docker.docker_container_copy_into:
+        container: prometheus-srv
+        path: /tmp/prometheus.yml
+        container_path: /etc/prometheus/prometheus.yml
+        owner_id: 65534
+        group_id: 65534
+        mode: 420
+      notify: Reload Prometheus
+
+    - name: Render Grafana Prometheus datasource locally
+      ansible.builtin.copy:
+        dest: /tmp/grafana-datasource.yml
+        mode: "0644"
+        content: |
+          apiVersion: 1
+          datasources:
+            - name: Prometheus
+              type: prometheus
+              access: proxy
+              url: http://prometheus-srv:9090
+              isDefault: true
+              editable: true
+      notify: Reload Grafana datasources
+
+    - name: Copy datasource config into Grafana container
+      community.docker.docker_container_copy_into:
+        container: grafana-srv
+        path: /tmp/grafana-datasource.yml
+        container_path: /etc/grafana/provisioning/datasources/prometheus.yml
+        owner_id: 472
+        group_id: 472
+        mode: 420
+      notify: Reload Grafana datasources
+
+  handlers:
+    - name: Reload Prometheus
+      ansible.builtin.uri:
+        url: http://prometheus-srv:9090/-/reload
+        method: POST
+        status_code: 200
+
+    - name: Reload Grafana datasources
+      ansible.builtin.uri:
+        url: http://grafana-srv:3000/api/admin/provisioning/datasources/reload
+        method: POST
+        user: admin
+        password: admin
+        force_basic_auth: true
+        status_code: 200
