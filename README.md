@@ -2,6 +2,19 @@
 
 Terraform creates the Docker network and five containers. Ansible installs Node Exporter on the Ubuntu, Rocky Linux, and Ansible containers, then provisions Prometheus and Grafana. Prometheus scrapes those three exporters, Grafana, and itself. Grafana shows the metrics in **Managed Nodes Overview** and evaluates four alert rules.
 
+## Quick deploy (Linux)
+
+`deploy.sh` runs the whole setup: it checks for Docker and Terraform, applies Terraform, waits for each container's startup installs, runs the four playbooks, and prints the URLs. Run it as root or as a member of the `docker` group.
+
+```sh
+./deploy.sh            # full deploy; Terraform asks before changing anything
+./deploy.sh -y         # full deploy without the confirmation prompt
+./deploy.sh ansible    # re-run only the playbooks
+./deploy.sh down       # destroy the containers and network
+```
+
+The sections below describe the same steps by hand.
+
 ## Start the stack
 
 Use a local Docker engine with Linux containers. Start Docker Desktop on Windows and wait until `docker info --format '{{.OSType}}'` reports `linux`. Run the commands from the repository root. The first deployment downloads images and packages.
