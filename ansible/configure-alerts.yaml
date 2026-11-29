@@ -13,14 +13,15 @@
         owner_id: 472
         group_id: 472
         mode: 420
-      notify: Reload Grafana alerting
 
-  handlers:
+    # a plain task rather than a handler: if a reload fails, the next run
+    # retries it even though the file copy reports no change
     - name: Reload Grafana alerting
       ansible.builtin.uri:
         url: http://grafana-srv:3000/api/admin/provisioning/alerting/reload
         method: POST
-        user: admin
-        password: admin
+        user: "{{ grafana_admin_user }}"
+        password: "{{ grafana_admin_password }}"
         force_basic_auth: true
         status_code: 200
+      changed_when: false

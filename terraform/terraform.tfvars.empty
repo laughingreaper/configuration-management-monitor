@@ -2,3 +2,4 @@
 # fill it out and remove the ".empty" extension
 grafana_ext_port    =
 prometheus_ext_port =
+grafana_admin_password =

@@ -29,7 +29,6 @@
                     - "ubuntu-mngd:9100"
                     - "rocky-mngd:9100"
                     - "ansible-srv:9100"
-      notify: Reload Prometheus
 
     - name: Copy prometheus.yml into Prometheus container
       community.docker.docker_container_copy_into:
@@ -39,45 +38,53 @@
         owner_id: 65534
         group_id: 65534
         mode: 420
-      notify: Reload Prometheus
 
-    - name: Render Grafana Prometheus datasource locally
-      ansible.builtin.copy:
-        dest: /tmp/grafana-datasource.yml
-        mode: "0644"
-        content: |
-          apiVersion: 1
-          datasources:
-            - name: Prometheus
-              type: prometheus
-              access: proxy
-              url: http://prometheus-srv:9090
-              isDefault: true
-              editable: true
-      notify: Reload Grafana datasources
-
-    - name: Copy datasource config into Grafana container
-      community.docker.docker_container_copy_into:
-        container: grafana-srv
-        path: /tmp/grafana-datasource.yml
-        container_path: /etc/grafana/provisioning/datasources/prometheus.yml
-        owner_id: 472
-        group_id: 472
-        mode: 420
-      notify: Reload Grafana datasources
-
-  handlers:
     - name: Reload Prometheus
       ansible.builtin.uri:
         url: http://prometheus-srv:9090/-/reload
         method: POST
         status_code: 200
 
+    - name: Look up the existing Prometheus datasource
+      ansible.builtin.uri:
+        url: http://grafana-srv:3000/api/datasources/name/Prometheus
+        user: "{{ grafana_admin_user }}"
+        password: "{{ grafana_admin_password }}"
+        force_basic_auth: true
+        status_code: [200, 404]
+      register: prometheus_datasource
+
+    - name: Remove the legacy Prometheus datasource with a generated UID
+      ansible.builtin.uri:
+        url: "http://grafana-srv:3000/api/datasources/uid/{{ prometheus_datasource.json.uid }}"
+        method: DELETE
+        user: "{{ grafana_admin_user }}"
+        password: "{{ grafana_admin_password }}"
+        force_basic_auth: true
+        status_code: [200, 404]
+      when:
+        - prometheus_datasource.status == 200
+        - prometheus_datasource.json.uid != 'prometheus'
+        - prometheus_datasource.json.type == 'prometheus'
+        - prometheus_datasource.json.url == 'http://prometheus-srv:9090'
+      changed_when: prometheus_datasource_removal.status == 200
+      register: prometheus_datasource_removal
+
+    # uid must stay "prometheus": the alert rules in files/grafana-alert-rules.yml reference it
+    - name: Copy datasource config into Grafana container
+      community.docker.docker_container_copy_into:
+        container: grafana-srv
+        path: /ansible/files/grafana-datasource.yml
+        container_path: /etc/grafana/provisioning/datasources/prometheus.yml
+        owner_id: 472
+        group_id: 472
+        mode: 420
+
     - name: Reload Grafana datasources
       ansible.builtin.uri:
         url: http://grafana-srv:3000/api/admin/provisioning/datasources/reload
         method: POST
-        user: admin
-        password: admin
+        user: "{{ grafana_admin_user }}"
+        password: "{{ grafana_admin_password }}"
         force_basic_auth: true
         status_code: 200

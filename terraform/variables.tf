@@ -9,3 +9,10 @@ variable "prometheus_ext_port" {
   type        = number
   default     = 9090
 }
+
+variable "grafana_admin_password" {
+  description = "Grafana admin password, shared with ansible-srv for API calls"
+  type        = string
+  default     = "admin"
+  sensitive   = true
+}
