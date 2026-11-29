@@ -1,0 +1,5 @@
+---
+# Grafana API credentials; the password comes from Terraform's
+# grafana_admin_password via the ansible-srv container environment
+grafana_admin_user: admin
+grafana_admin_password: "{{ lookup('ansible.builtin.env', 'GRAFANA_ADMIN_PASSWORD') | default('admin', true) }}"

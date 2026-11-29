@@ -39,8 +39,8 @@
       ansible.builtin.uri:
         url: http://grafana-srv:3000/api/org/preferences
         method: PUT
-        user: admin
-        password: admin
+        user: "{{ grafana_admin_user }}"
+        password: "{{ grafana_admin_password }}"
         force_basic_auth: true
         body_format: json
         body:
@@ -52,7 +52,7 @@
       ansible.builtin.uri:
         url: http://grafana-srv:3000/api/admin/provisioning/dashboards/reload
         method: POST
-        user: admin
-        password: admin
+        user: "{{ grafana_admin_user }}"
+        password: "{{ grafana_admin_password }}"
         force_basic_auth: true
         status_code: 200

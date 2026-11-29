@@ -26,6 +26,12 @@ resource "docker_container" "prometheus-srv" {
   image = docker_image.prometheus.image_id
   name  = "prometheus-srv"
 
+  # the docker provider reads network_mode back as "bridge" and would
+  # otherwise destroy and recreate this container on every apply
+  lifecycle {
+    ignore_changes = [network_mode]
+  }
+
   # enable lifecycle API for ansible
   command = [
     "--config.file=/etc/prometheus/prometheus.yml",
@@ -54,6 +60,15 @@ resource "docker_container" "grafana-srv" {
   image = docker_image.grafana.image_id
   name  = "grafana-srv"
 
+  # admin password; only applied when Grafana creates its database (a new container)
+  env = ["GF_SECURITY_ADMIN_PASSWORD=${var.grafana_admin_password}"]
+
+  # the docker provider reads network_mode back as "bridge" and would
+  # otherwise destroy and recreate this container on every apply
+  lifecycle {
+    ignore_changes = [network_mode]
+  }
+
   ports {
     internal = 3000
     external = var.grafana_ext_port
@@ -75,6 +90,15 @@ resource "docker_image" "ansible" {
 resource "docker_container" "ansible-srv" {
   image = docker_image.ansible.image_id
   name  = "ansible-srv"
+
+  # read by ansible/group_vars/all.yml for Grafana API calls
+  env = ["GRAFANA_ADMIN_PASSWORD=${var.grafana_admin_password}"]
+
+  # the docker provider reads network_mode back as "bridge" and would
+  # otherwise destroy and recreate this container on every apply
+  lifecycle {
+    ignore_changes = [network_mode]
+  }
 
   # install docker-cli
   entrypoint = ["/bin/sh", "-c"]
@@ -109,6 +133,12 @@ resource "docker_container" "ubuntu-mngd" {
   image = docker_image.ubuntu-26_04.image_id
   name  = "ubuntu-mngd"
 
+  # the docker provider reads network_mode back as "bridge" and would
+  # otherwise destroy and recreate this container on every apply
+  lifecycle {
+    ignore_changes = [network_mode]
+  }
+
   # install python3 and common tools for ansible, then keep alive
   entrypoint = ["/bin/sh", "-c"]
   command    = ["apt-get update && apt-get install -y python3 sudo curl tar procps iputils-ping && tail -f /dev/null"]
@@ -129,6 +159,12 @@ resource "docker_image" "rocky-10" {
 resource "docker_container" "rocky-mngd" {
   image = docker_image.rocky-10.image_id
   name  = "rocky-mngd"
+
+  # the docker provider reads network_mode back as "bridge" and would
+  # otherwise destroy and recreate this container on every apply
+  lifecycle {
+    ignore_changes = [network_mode]
+  }
 
   # install python3 and common tools for ansible, then keep alive
   entrypoint = ["/bin/sh", "-c"]

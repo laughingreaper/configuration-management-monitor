@@ -3,7 +3,7 @@ groups:
   - orgId: 1
     name: infrastructure-alerts
     folder: Infrastructure
-    interval: 15s
+    interval: 30s
     rules:
       - uid: target-down
         title: Target Down
