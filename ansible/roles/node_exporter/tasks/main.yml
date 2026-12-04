@@ -7,7 +7,7 @@
       creates: "/tmp/{{ node_exporter_dir }}/node_exporter"
 
   - name: Install node_exporter binary to /usr/local/bin
-    ansible.builtin.copy:
+    ansible.builtin.template:
       src: "/tmp/{{ node_exporter_dir }}/node_exporter"
       dest: /usr/local/bin/node_exporter
       mode: "0755"

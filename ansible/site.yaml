@@ -1,7 +1,10 @@
 ---
 # Full setup after "terraform apply": run with  ansible-playbook site.yaml
-- name: Install node_exporter on managed nodes
-  ansible.builtin.import_playbook: install-node-exporter.yaml
+- name: Install and run node_exporter on managed Linux containers
+  hosts: managed
+  become: false
+  roles:
+    - node_exporter
 
 - name: Configure Prometheus and Grafana datasource
   ansible.builtin.import_playbook: configure-monitoring.yaml
