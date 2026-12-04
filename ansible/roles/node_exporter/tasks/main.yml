@@ -1,62 +1,62 @@
 ---
-  - name: Download and extract node_exporter
-    ansible.builtin.unarchive:
-      src: "{{ node_exporter_url }}"
-      dest: /tmp
-      remote_src: true
-      creates: "/tmp/{{ node_exporter_dir }}/node_exporter"
+- name: Download and extract node_exporter
+  ansible.builtin.unarchive:
+    src: "{{ node_exporter_url }}"
+    dest: /tmp
+    remote_src: true
+    creates: "/tmp/{{ node_exporter_dir }}/node_exporter"
 
-  - name: Install node_exporter binary to /usr/local/bin
-    ansible.builtin.copy:
-      src: "/tmp/{{ node_exporter_dir }}/node_exporter"
-      dest: /usr/local/bin/node_exporter
-      mode: "0755"
-      remote_src: true
+- name: Install node_exporter binary to /usr/local/bin
+  ansible.builtin.copy:
+    src: "/tmp/{{ node_exporter_dir }}/node_exporter"
+    dest: /usr/local/bin/node_exporter
+    mode: "0755"
+    remote_src: true
 
-  - name: Install the Node Exporter startup launcher
-    ansible.builtin.template:
-      src: start-node-exporter.j2
-      dest: /usr/local/bin/start-node-exporter
-      mode: "0755"
+- name: Install the Node Exporter startup launcher
+  ansible.builtin.template:
+    src: start-node-exporter.j2
+    dest: /usr/local/bin/start-node-exporter
+    mode: "0755"
 
-  - name: Check if node_exporter is already running with the current flags
-    ansible.builtin.command: pgrep -f -- "^/usr/local/bin/node_exporter --collector.filesystem.fs-types-exclude="
-    register: node_exporter_proc
-    failed_when: false
-    changed_when: false
+- name: Check if node_exporter is already running with the current flags
+  ansible.builtin.command: pgrep -f -- "^/usr/local/bin/node_exporter --collector.filesystem.fs-types-exclude="
+  register: node_exporter_proc
+  failed_when: false
+  changed_when: false
 
-  - name: Check if node_exporter is serving metrics
-    ansible.builtin.uri:
-      url: http://localhost:9100/metrics
-      status_code: 200
-    register: node_exporter_probe
-    failed_when: false
+- name: Check if node_exporter is serving metrics
+  ansible.builtin.uri:
+    url: http://localhost:9100/metrics
+    status_code: 200
+  register: node_exporter_probe
+  failed_when: false
 
-  - name: Stop node_exporter if it is unhealthy or uses old flags
-    ansible.builtin.command: pkill -f -- "^/usr/local/bin/node_exporter( |$)"
-    when: node_exporter_proc.rc != 0 or node_exporter_probe.status != 200
-    register: node_exporter_stop
-    failed_when: node_exporter_stop.rc not in [0, 1]
-    changed_when: node_exporter_stop.rc == 0
+- name: Stop node_exporter if it is unhealthy or uses old flags
+  ansible.builtin.command: pkill -f -- "^/usr/local/bin/node_exporter( |$)"
+  when: node_exporter_proc.rc != 0 or node_exporter_probe.status != 200
+  register: node_exporter_stop
+  failed_when: node_exporter_stop.rc not in [0, 1]
+  changed_when: node_exporter_stop.rc == 0
 
-  - name: Wait for the old exporter to release its port
-    ansible.builtin.wait_for:
-      host: localhost
-      port: 9100
-      state: stopped
-      timeout: 10
-    when: node_exporter_stop is changed
+- name: Wait for the old exporter to release its port
+  ansible.builtin.wait_for:
+    host: localhost
+    port: 9100
+    state: stopped
+    timeout: 10
+  when: node_exporter_stop is changed
 
-  - name: Start node_exporter in the background
-    ansible.builtin.shell: nohup /usr/local/bin/start-node-exporter >/var/log/node_exporter.log 2>&1 &
-    when: node_exporter_proc.rc != 0 or node_exporter_probe.status != 200
-    changed_when: true
+- name: Start node_exporter in the background
+  ansible.builtin.shell: nohup /usr/local/bin/start-node-exporter >/var/log/node_exporter.log 2>&1 &
+  when: node_exporter_proc.rc != 0 or node_exporter_probe.status != 200
+  changed_when: true
 
-  - name: Verify node_exporter is listening on port 9100
-    ansible.builtin.uri:
-      url: http://localhost:9100/metrics
-      status_code: 200
-    register: metrics_check
-    retries: 5
-    delay: 2
-    until: metrics_check.status == 200
+- name: Verify node_exporter is listening on port 9100
+  ansible.builtin.uri:
+    url: http://localhost:9100/metrics
+    status_code: 200
+  register: metrics_check
+  retries: 5
+  delay: 2
+  until: metrics_check.status == 200

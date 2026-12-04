@@ -1,0 +1,10 @@
+---
+- name: Copy prometheus.yml into Prometheus container
+  community.docker.docker_container_copy_into:
+    container: prometheus-srv
+    path: "{{ role_path }}/files/prometheus.yml" 
+    container_path: /etc/prometheus/prometheus.yml
+    owner_id: 65534
+    group_id: 65534
+    mode: 420
+  notify: Reload Prometheus

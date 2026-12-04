@@ -6,11 +6,13 @@
   roles:
     - node_exporter
 
-- name: Configure Prometheus and Grafana datasource
-  ansible.builtin.import_playbook: configure-monitoring.yaml
-
-- name: Provision Grafana dashboards
-  ansible.builtin.import_playbook: configure-dashboard.yaml
+- name: Configure Prometheus and Grafana
+  hosts: ansible-srv
+  become: false
+  connection: local
+  roles:
+    - prometheus
+    - grafana
 
 - name: Provision Grafana alert rules
   ansible.builtin.import_playbook: configure-alerts.yaml

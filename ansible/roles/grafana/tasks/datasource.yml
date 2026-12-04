@@ -1,0 +1,38 @@
+---
+- name: Look up the existing Prometheus datasource
+  ansible.builtin.uri:
+    url: http://grafana-srv:3000/api/datasources/name/Prometheus
+    user: "{{ grafana_admin_user }}"
+    password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    status_code: [200, 404] # If it's 202, that means it exists, if it's 404, it doesn't exist, which is fine
+  register: prometheus_datasource
+
+- name: Remove legacy Prometheus datasource with a generated UID
+  ansible.builtin.uri:
+    url: "http://grafana-srv:3000/api/datasources/uid/{{ prometheus_datasource.json.uid }}"
+    method: DELETE
+    user: "{{ grafana_admin_user }}"
+    password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    status_code: [200, 404]
+  when:
+    - prometheus_datasource.status == 200 # Checks if the data source exists
+    - prometheus_datasource.json.uid != 'prometheus'
+    - prometheus_datasource.json.type == 'prometheus'
+    - prometheus_datasource.json.url == 'http://prometheus-srv:9090'
+  # prometheus_datasource_removal.status is only set if the task ran 
+  # default to 0 when skipped so 0 == 200 is false (not changed) 
+  changed_when: (prometheus_datasource_removal.status | default(0)) == 200 
+  register: prometheus_datasource_removal
+
+# The Grafana alert rules reference the datasource UID "prometheus".
+- name: Copy datasource config into Grafana container
+  community.docker.docker_container_copy_into:
+    container: grafana-srv
+    path: "{{ role_path }}/files/grafana-datasource.yml"
+    container_path: /etc/grafana/provisioning/datasources/prometheus.yml
+    owner_id: 472
+    group_id: 472
+    mode: 420
+  notify: Reload Grafana datasources

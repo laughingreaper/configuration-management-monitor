@@ -1,0 +1,6 @@
+---
+- name: Configure Grafana Prometheus datasource
+  ansible.builtin.include_tasks: datasource.yml
+
+- name: Configure Grafana dashboards and home preference
+  ansible.builtin.include_tasks: dashboards.yml

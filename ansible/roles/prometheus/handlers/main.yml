@@ -1,0 +1,6 @@
+---
+- name: Reload Prometheus
+  ansible.builtin.uri:
+    url: http://prometheus-srv:9090/-/reload
+    method: POST
+    status_code: 200
