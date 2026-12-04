@@ -18,6 +18,12 @@ locals {
       /usr/local/bin/start-node-exporter >/var/log/node_exporter.log 2>&1 &
     fi
   SHELL
+
+  setup_cmds = {
+    ansible = "apk add --no-cache docker-cli py3-requests tar && ansible-galaxy collection install community.docker"
+    ubuntu  = "apt-get update && apt-get install -y python3 sudo curl tar procps iputils-ping"
+    rocky   = "dnf install -y python3 sudo curl tar procps-ng iputils"
+  }
 }
 
 # create project network
@@ -168,8 +174,9 @@ resource "docker_container" "ubuntu-mngd" {
 
 # managed rocky node
 resource "docker_image" "rocky-10" {
-  # Commit hash of latest image as of Dec 3, 2026
-  name         = "rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8"
+  # Commit hash of latest rocky 9 image as of Dec 3, 2026
+  # Using rocky 9 instead of 10 because rocky 10 does not work with rles VMs due to CPU requirements.
+  name         = "rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4"
   keep_locally = false
 }
 
