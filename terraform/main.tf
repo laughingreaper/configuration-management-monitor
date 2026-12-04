@@ -18,17 +18,6 @@ locals {
       /usr/local/bin/start-node-exporter >/var/log/node_exporter.log 2>&1 &
     fi
   SHELL
-
-  setup_cmds = {
-    ansible = "apk add --no-cache docker-cli py3-requests tar && ansible-galaxy collection install community.docker"
-    ubuntu  = "apt-get update && apt-get install -y python3 sudo curl tar procps iputils-ping"
-    rocky   = "dnf install -y python3 sudo curl tar procps-ng iputils"
-  }
-
-  container_commands = {
-    for name, cmd in local.setup_cmds :
-    name => ["${local.resume_node_exporter}${cmd} && exec tail -f /dev/null"]
-  }
 }
 
 # create project network
