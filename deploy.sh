@@ -11,10 +11,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TF_DIR="$ROOT/terraform"
 PLAYBOOKS=(
-  install-node-exporter.yaml
-  configure-monitoring.yaml
-  configure-alerts.yaml
-  configure-dashboard.yaml
+  site.yaml
 )
 WAIT_TIMEOUT=60 # seconds to wait for each container to finish its startup installs
 

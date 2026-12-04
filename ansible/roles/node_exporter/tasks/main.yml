@@ -7,14 +7,14 @@
       creates: "/tmp/{{ node_exporter_dir }}/node_exporter"
 
   - name: Install node_exporter binary to /usr/local/bin
-    ansible.builtin.template:
+    ansible.builtin.copy:
       src: "/tmp/{{ node_exporter_dir }}/node_exporter"
       dest: /usr/local/bin/node_exporter
       mode: "0755"
       remote_src: true
 
   - name: Install the Node Exporter startup launcher
-    ansible.builtin.copy:
+    ansible.builtin.template:
       src: start-node-exporter.j2
       dest: /usr/local/bin/start-node-exporter
       mode: "0755"
