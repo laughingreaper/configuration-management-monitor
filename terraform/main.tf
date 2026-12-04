@@ -18,12 +18,6 @@ locals {
       /usr/local/bin/start-node-exporter >/var/log/node_exporter.log 2>&1 &
     fi
   SHELL
-
-  setup_cmds = {
-    ansible = "apk add --no-cache docker-cli py3-requests tar && ansible-galaxy collection install community.docker"
-    ubuntu  = "apt-get update && apt-get install -y python3 sudo curl tar procps iputils-ping"
-    rocky   = "dnf install -y python3 sudo curl tar procps-ng iputils"
-  }
 }
 
 # create project network
@@ -33,8 +27,9 @@ resource "docker_network" "project-net" {
 
 # prometheus container
 resource "docker_image" "prometheus" {
-  # Commit hash of latest image as of Dec 3, 2026
-  name         = "prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06"
+  # Pick a stable version to avoid updates breaking setup
+  # Avoid using sha hash to prevent cpu architecture issues
+  name         = "prom/prometheus:v3.16.0"
   keep_locally = false
 }
 
@@ -68,8 +63,9 @@ resource "docker_container" "prometheus-srv" {
 
 # grafana container
 resource "docker_image" "grafana" {
-  # Commit hash of latest image as of Dec 3, 2026
-  name         = "grafana/grafana:13.3.2@sha256:cb18d7a4c6deda57981d74e8e852d2e25ae915e11708dbb9abd8b099f4a156eb"
+  # Pick a stable version to avoid updates breaking setup
+  # Avoid using sha hash to prevent cpu architecture issues
+  name         = "grafana/grafana:13.3.2"
   keep_locally = false
 }
 
@@ -100,8 +96,9 @@ resource "docker_container" "grafana-srv" {
 
 # ansible control container
 resource "docker_image" "ansible" {
-  # Commit hash of latest image as of Dec 3, 2026
-  name         = "alpine/ansible:2.21.0@sha256:4eb8563ae4d14f7ed96ea05cc8f4286005c2d0558fbbc0f9ed3029b01d89fa54"
+  # Pick a stable version to avoid updates breaking setup
+  # Avoid using sha hash to prevent cpu architecture issues
+  name         = "alpine/ansible:2.21.0"
   keep_locally = false
 }
 
@@ -146,8 +143,9 @@ resource "docker_container" "ansible-srv" {
 
 # managed ubuntu node
 resource "docker_image" "ubuntu-26_04" {
-  # Commit hash of latest image as of Dec 3, 2026
-  name         = "ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db"
+  # Pick a stable version to avoid updates breaking setup
+  # Avoid using sha hash to prevent cpu architecture issues
+  name         = "ubuntu:26.04"
   keep_locally = false
 }
 
@@ -173,15 +171,16 @@ resource "docker_container" "ubuntu-mngd" {
 }
 
 # managed rocky node
-resource "docker_image" "rocky-10" {
-  # Commit hash of latest rocky 9 image as of Dec 3, 2026
-  # Using rocky 9 instead of 10 because rocky 10 does not work with rles VMs due to CPU requirements.
-  name         = "rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4"
+resource "docker_image" "rocky-9" {
+  # Using rocky 9 instead of 10 because rocky 10 does not work with rles VMs due to CPU requirements
+  # Pick a stable version to avoid updates breaking setup
+  # Avoid using sha hash to prevent cpu architecture issues
+  name         = "rockylinux/rockylinux:9"
   keep_locally = false
 }
 
 resource "docker_container" "rocky-mngd" {
-  image = docker_image.rocky-10.image_id
+  image = docker_image.rocky-9.image_id
   name  = "rocky-mngd"
 
   # the docker provider reads network_mode back as "bridge" and would
@@ -192,7 +191,7 @@ resource "docker_container" "rocky-mngd" {
 
   # install python3 and common tools for ansible, then keep alive
   entrypoint = ["/bin/sh", "-c"]
-  command    = ["${local.resume_node_exporter}dnf install -y python3 sudo curl tar procps-ng iputils && tail -f /dev/null"]
+  command    = ["${local.resume_node_exporter}dnf install -y --allowerasing python3 sudo curl tar procps-ng iputils && tail -f /dev/null"]
 
   # allow container to be reachable by hostname
   networks_advanced {
