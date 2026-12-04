@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Installs Docker and/or Terraform on the current computer if missing.
+# Installs Docker and/or Terraform on the current linux computer if missing.
 # Supports ubuntu, debian, fedora, rhel, rocky, almalinux, and centos
 
 set -euo pipefail

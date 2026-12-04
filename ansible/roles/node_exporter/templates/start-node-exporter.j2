@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/local/bin/node_exporter --collector.filesystem.fs-types-exclude={{ node_exporter_fs_exclude | quote }}

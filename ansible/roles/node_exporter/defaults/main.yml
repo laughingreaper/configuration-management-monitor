@@ -1,0 +1,10 @@
+node_exporter_version: "1.8.2"
+node_exporter_arch: "{{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}"
+node_exporter_dir: "node_exporter-{{ node_exporter_version }}.linux-{{ node_exporter_arch }}"
+node_exporter_url: "\
+  https://github.com/prometheus/node_exporter/releases/download/\
+  v{{ node_exporter_version }}/{{ node_exporter_dir }}.tar.gz"
+  
+# node_exporter's default fs-types exclude list minus "overlay": a container's
+# root filesystem is overlay, so without this there is no mountpoint="/" metric
+node_exporter_fs_exclude: "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tracefs)$"
